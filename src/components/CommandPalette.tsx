@@ -4,6 +4,7 @@ import {
   Download,
   ExternalLink,
   Hash,
+  MessageCircle,
   Moon,
   Search,
   Shield,
@@ -144,6 +145,23 @@ export function CommandPalette({
           a.href = CANDIDATE.resumePath;
           a.download = 'Durga_R_Resume.pdf';
           a.click();
+          onClose();
+        },
+      },
+      {
+        id: 'ext-whatsapp',
+        label: `Message on WhatsApp (${CANDIDATE.contact.phone})`,
+        group: 'External',
+        keywords: 'whatsapp message chat phone mobile',
+        icon: MessageCircle,
+        onSelect: () => {
+          window.open(
+            `${CANDIDATE.contact.whatsapp}?text=${encodeURIComponent(
+              'Hi Durga, I visited your portfolio and would like to connect.'
+            )}`,
+            '_blank',
+            'noopener,noreferrer'
+          );
           onClose();
         },
       },

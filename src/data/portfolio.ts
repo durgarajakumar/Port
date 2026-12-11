@@ -38,6 +38,7 @@ export const CANDIDATE = {
   contact: {
     email: 'durgarajakumar25@gmail.com',
     phone: '+91 6374205258',
+    whatsapp: 'https://wa.me/916374205258',
     github: 'https://github.com/durgarajakumar',
     linkedin: 'https://linkedin.com/in/durga-rajakumar-1649bb38a',
   },

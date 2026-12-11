@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Linkedin,
   MapPin,
+  MessageCircle,
   Terminal,
   X,
 } from 'lucide-react';
@@ -134,6 +135,18 @@ export function Hero({ copiedEmail, onCopyEmail }: HeroProps) {
             >
               <Linkedin className="h-3.5 w-3.5 text-indigo-500" />
               <span>LinkedIn</span>
+            </a>
+
+            <a
+              href={`${CANDIDATE.contact.whatsapp}?text=${encodeURIComponent(
+                'Hi Durga, I visited your portfolio and would like to connect.'
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>WhatsApp</span>
             </a>
 
             <button

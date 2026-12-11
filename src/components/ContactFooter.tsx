@@ -5,8 +5,10 @@ import {
   Copy,
   Github,
   Linkedin,
+  Loader2,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Send,
 } from 'lucide-react';
@@ -17,14 +19,23 @@ interface ContactFooterProps {
   onCopyEmail: () => void;
 }
 
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${CANDIDATE.contact.email}`;
+
+function buildWhatsAppUrl(customText?: string): string {
+  const defaultMsg = `Hi Durga, I visited your portfolio and would like to connect.`;
+  return `${CANDIDATE.contact.whatsapp}?text=${encodeURIComponent(customText || defaultMsg)}`;
+}
+
 export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isSending, setIsSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [deliveryMethod, setDeliveryMethod] = useState<'direct' | 'fallback'>('direct');
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
@@ -44,7 +55,65 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
     }
 
     setError(null);
-    setSubmitted(true);
+    setIsSending(true);
+
+    try {
+      const response = await fetch(FORMSUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+          _subject: `Portfolio Inquiry from ${trimmedName}`,
+          _replyto: trimmedEmail,
+          _template: 'table',
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to send via direct mail endpoint');
+      }
+
+      setDeliveryMethod('direct');
+      setSubmitted(true);
+    } catch {
+      // Graceful fallback if blocked by ad-blocker or offline
+      setDeliveryMethod('fallback');
+      setSubmitted(true);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSendWhatsApp = () => {
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedName) {
+      setError('Please enter your name before sending on WhatsApp.');
+      return;
+    }
+    if (trimmedMessage.length < 5) {
+      setError('Please enter a message to send on WhatsApp.');
+      return;
+    }
+
+    setError(null);
+    const formattedText = [
+      `Hi Durga, I'm ${trimmedName}.`,
+      trimmedEmail ? `Email: ${trimmedEmail}` : '',
+      '',
+      trimmedMessage,
+    ]
+      .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+      .join('\n');
+
+    window.open(buildWhatsAppUrl(formattedText), '_blank', 'noopener,noreferrer');
   };
 
   const resetForm = () => {
@@ -52,6 +121,7 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
     setEmail('');
     setMessage('');
     setSubmitted(false);
+    setDeliveryMethod('direct');
     setError(null);
   };
 
@@ -60,6 +130,8 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
   )}&body=${encodeURIComponent(
     `Hi Durga,\n\n${message.trim()}\n\nBest regards,\n${name.trim()} (${email.trim()})`
   )}`;
+
+  const whatsappDirectUrl = buildWhatsAppUrl();
 
   return (
     <>
@@ -81,11 +153,11 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
                 Direct Channels
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                {CANDIDATE.statusBadge}. Reach out directly via email, phone, or connect on GitHub and LinkedIn.
+                {CANDIDATE.statusBadge}. Reach out directly via Email, WhatsApp, or connect on GitHub and LinkedIn.
               </p>
 
               <div className="mt-6 space-y-3">
-                {/* One-click Copy Email card */}
+                {/* Email card */}
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-[#27272A] dark:bg-[#09090B]">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-cyan-500/25 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
@@ -93,7 +165,7 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
                     </div>
                     <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                        Email
+                        Direct Email
                       </p>
                       <a
                         href={`mailto:${CANDIDATE.contact.email}`}
@@ -123,20 +195,43 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
                   </button>
                 </div>
 
-                {/* Phone */}
-                <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-[#27272A] dark:bg-[#09090B]">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-500/25 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                    <Phone className="h-4 w-4" />
+                {/* Phone -> Direct WhatsApp */}
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3.5 dark:border-[#27272A] dark:bg-[#09090B]">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                      <MessageCircle className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                        WhatsApp / Phone
+                      </p>
+                      <a
+                        href={whatsappDirectUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate font-mono text-xs font-medium text-zinc-900 hover:text-emerald-600 dark:text-zinc-100 dark:hover:text-emerald-400"
+                      >
+                        {CANDIDATE.contact.phone}
+                      </a>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                      Phone
-                    </p>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <a
+                      href={whatsappDirectUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 font-mono text-[11px] font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
                     <a
                       href={`tel:${CANDIDATE.contact.phone.replace(/\s+/g, '')}`}
-                      className="font-mono text-xs font-medium text-zinc-900 hover:text-indigo-600 dark:text-zinc-100 dark:hover:text-indigo-400"
+                      aria-label="Call phone number"
+                      title="Call"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:border-indigo-500/50 hover:text-indigo-600 dark:border-[#27272A] dark:bg-[#111114] dark:text-zinc-400 dark:hover:text-indigo-400"
                     >
-                      {CANDIDATE.contact.phone}
+                      <Phone className="h-3.5 w-3.5" />
                     </a>
                   </div>
                 </div>
@@ -181,13 +276,13 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
             </div>
           </div>
 
-          {/* Client-side Contact Form */}
+          {/* Direct Email & WhatsApp Contact Form */}
           <div className="rounded-2xl border border-zinc-200 bg-white p-6 lg:col-span-7 dark:border-[#27272A] dark:bg-[#111114]">
             <h3 className="font-display text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              Send a Message
+              Send a Direct Message
             </h3>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Share an internship opportunity, project collaboration, or technical inquiry.
+              Messages sent here go straight to {CANDIDATE.contact.email}, or click WhatsApp to message {CANDIDATE.contact.phone} directly.
             </p>
 
             {submitted ? (
@@ -196,19 +291,33 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
                   <div>
                     <h4 className="font-display text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                      Message prepared for {CANDIDATE.name}
+                      {deliveryMethod === 'direct'
+                        ? `Message sent directly to ${CANDIDATE.name}!`
+                        : `Ready to send to ${CANDIDATE.name}`}
                     </h4>
                     <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                      Thank you, {name}. Your inquiry has been validated locally. You can launch your email client to send it directly or copy {CANDIDATE.contact.email}.
+                      {deliveryMethod === 'direct'
+                        ? `Thank you, ${name}. Your message has been delivered to ${CANDIDATE.contact.email}. You can also send a quick copy via WhatsApp if urgent.`
+                        : `Thank you, ${name}. Direct browser delivery was blocked by network settings, so please click below to send via your Email app or WhatsApp.`}
                     </p>
                     <div className="mt-4 flex flex-wrap gap-2.5">
-                      <a
-                        href={mailtoHref}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white dark:bg-cyan-500 dark:text-zinc-950"
+                      {deliveryMethod === 'fallback' && (
+                        <a
+                          href={mailtoHref}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white dark:bg-cyan-500 dark:text-zinc-950"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>Open in Email Client</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleSendWhatsApp}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300"
                       >
-                        <Mail className="h-3.5 w-3.5" />
-                        <span>Open in Email Client</span>
-                      </a>
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Send via WhatsApp</span>
+                      </button>
                       <button
                         type="button"
                         onClick={resetForm}
@@ -280,16 +389,31 @@ export function ContactFooter({ copiedEmail, onCopyEmail }: ContactFooterProps) 
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className="font-mono text-[11px] text-zinc-500">
-                    Or email directly at {CANDIDATE.contact.email}
-                  </span>
+                <div className="flex flex-wrap items-center justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleSendWhatsApp}
+                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-300"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Send via WhatsApp</span>
+                  </button>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+                    disabled={isSending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
                   >
-                    <Send className="h-4 w-4" />
-                    <span>Send Inquiry</span>
+                    {isSending ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4" />
+                        <span>Send to Email</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>
