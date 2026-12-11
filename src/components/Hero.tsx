@@ -1,12 +1,17 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowDownRight,
+  Award,
   Check,
   Copy,
   Download,
   Github,
+  GraduationCap,
   Linkedin,
   MapPin,
+  Terminal,
+  X,
 } from 'lucide-react';
 import { CANDIDATE } from '../data/portfolio';
 import { DeveloperTerminal } from './DeveloperTerminal';
@@ -18,6 +23,7 @@ interface HeroProps {
 
 export function Hero({ copiedEmail, onCopyEmail }: HeroProps) {
   const shouldReduceMotion = useReducedMotion();
+  const [terminalOpen, setTerminalOpen] = useState(false);
 
   return (
     <section id="top" className="mx-auto max-w-6xl px-4 pb-12 pt-12 sm:px-6 sm:pt-16 lg:pt-20">
@@ -150,16 +156,125 @@ export function Hero({ copiedEmail, onCopyEmail }: HeroProps) {
           </div>
         </motion.div>
 
-        {/* Right column: Interactive Developer Terminal Widget */}
+        {/* Right column: Lightly Animated Portrait Card (replaces code table) */}
         <motion.div
           initial={shouldReduceMotion ? undefined : { opacity: 0, y: 16 }}
           animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.1 }}
           className="lg:col-span-5"
         >
-          <DeveloperTerminal />
+          <div className="relative overflow-hidden rounded-2xl border border-blue-200/80 bg-white/95 p-5 shadow-xl shadow-blue-950/5 backdrop-blur-sm dark:border-[#27272A] dark:bg-[#111114] dark:shadow-glow-cyan">
+            {/* Subtle top bar */}
+            <div className="flex items-center justify-between border-b border-blue-100 pb-3 dark:border-[#27272A]">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+                <span className="font-mono text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  durga@portfolio
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setTerminalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200/80 bg-blue-50/60 px-2.5 py-1 font-mono text-[11px] font-medium text-blue-700 transition-colors hover:border-blue-400 hover:bg-blue-100/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 dark:border-[#27272A] dark:bg-[#09090B] dark:text-cyan-400 dark:hover:border-cyan-500/50"
+              >
+                <Terminal className="h-3 w-3" />
+                <span>CLI</span>
+              </button>
+            </div>
+
+            {/* Lightly animated portrait */}
+            <div className="relative mt-5 flex justify-center">
+              <motion.div
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { y: [0, -6, 0] }
+                }
+                transition={{
+                  duration: 5.5,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                }}
+                whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
+                className="relative w-full max-w-[300px]"
+              >
+                {/* Soft breathing blue/cyan aura */}
+                <motion.div
+                  aria-hidden="true"
+                  animate={
+                    shouldReduceMotion
+                      ? undefined
+                      : { opacity: [0.45, 0.8, 0.45], scale: [0.98, 1.02, 0.98] }
+                  }
+                  transition={{
+                    duration: 4.5,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  className="absolute -inset-1.5 rounded-2xl bg-gradient-to-br from-sky-400/50 via-blue-500/40 to-indigo-500/50 blur-md"
+                />
+
+                <div className="relative overflow-hidden rounded-2xl border border-blue-200 bg-blue-50/40 shadow-md dark:border-[#27272A] dark:bg-[#09090B]">
+                  <img
+                    src={CANDIDATE.photoUrl}
+                    alt={CANDIDATE.name}
+                    className="aspect-[4/4.3] w-full object-cover object-top"
+                  />
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Minimal clean identity strip below portrait */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-blue-100 pt-4 dark:border-[#27272A]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                <GraduationCap className="h-3.5 w-3.5 text-blue-600 dark:text-cyan-400" />
+                <span>{CANDIDATE.education.institution}</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-blue-700 dark:border-cyan-500/30 dark:bg-cyan-500/10 dark:text-cyan-300">
+                <Award className="h-3 w-3" />
+                <span>{CANDIDATE.education.cgpaNumeric} CGPA</span>
+              </div>
+            </div>
+          </div>
         </motion.div>
       </div>
+
+      {/* Optional Interactive CLI Modal */}
+      <AnimatePresence>
+        {terminalOpen && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Interactive Developer Terminal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setTerminalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 px-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+              animate={shouldReduceMotion ? undefined : { opacity: 1, scale: 1, y: 0 }}
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative w-full max-w-xl"
+            >
+              <button
+                type="button"
+                onClick={() => setTerminalOpen(false)}
+                aria-label="Close developer terminal"
+                className="mb-2 ml-auto flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 font-mono text-xs text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-[#27272A] dark:bg-[#111114] dark:text-zinc-300"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Close</span>
+              </button>
+              <DeveloperTerminal />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
